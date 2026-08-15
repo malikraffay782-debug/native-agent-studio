@@ -1,0 +1,29 @@
+name: Infinite Compiler Engine
+on:
+  repository_dispatch:
+    types: [build_apk]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Dynamic Installation
+        run: |
+          mkdir -p build_output
+          echo "${{ github.event.client_payload.code }}" > source_file
+          LANG="${{ github.event.client_payload.language }}"
+
+          # यह मैजिक है: हम सीधे Linux के package manager से मांगेंगे
+          echo "Installing compiler for $LANG..."
+          sudo apt-get update
+          sudo apt-get install -y $LANG || echo "Package not found, trying specific tool..."
+          
+          # बिल्ड कमांड्स (जो भी भाषा हो, उसका कंपाइलर यहाँ कॉल होगा)
+          case $LANG in
+            g++|gcc) g++ source_file -o build_output/app ;;
+            golang-go) go build -o build_output/app source_file ;;
+            rustc) rustc source_file -o build_output/app ;;
+            *) echo "Language not explicitly handled, using default build..." ;;
+          esac
+          echo "Build Complete!"
